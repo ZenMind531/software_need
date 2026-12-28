@@ -2,7 +2,22 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from .schemas import Event, ModelIn, ModelOut
+from .schemas import Draft, Event, ExtractIn, ModelIn, ModelOut, Review, Task
+
+
+class TaskStore(Protocol):
+    def load(self, task_id: str) -> Task: ...
+    def save(self, task: Task, expected_revision: int) -> Task: ...
+
+
+class AnalysisClient(Protocol):
+    def extract(self, payload: ExtractIn) -> Draft: ...
+    def analyze(self, payload: Draft) -> Draft: ...
+    def plan(self, payload: Draft) -> Draft: ...
+
+
+class ReviewClient(Protocol):
+    def review(self, task_id: str, payload: Review) -> Task: ...
 
 
 @dataclass(frozen=True)

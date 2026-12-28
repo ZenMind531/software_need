@@ -172,3 +172,137 @@ class ExtractIn(Contract):
     question: Text
     evidence: list[Evidence] = Field(min_length=1)
     answers: list[Answer] | None = None
+
+
+class TaskCreate(Contract):
+    title: Text
+    question: Text
+    sources: list[Source] = Field(min_length=1)
+
+
+class TaskState(Contract):
+    task_id: Identifier
+    revision: Count
+    status: Literal[
+        "ready", "running", "needs_evidence", "needs_answer", "needs_review", "failed", "complete"
+    ]
+    next_step: Step | None = None
+    pending: Text | None = None
+    version: Identifier | None = None
+    issue_id: Identifier | None = None
+
+
+class Command(Contract):
+    revision: Count
+    action: Literal["step", "run", "supplement", "answer", "approve", "reject", "retry"]
+    step: Step | None = None
+    source: Source | None = None
+    issue_id: Identifier | None = None
+    text: Text | None = None
+    reviewer: Identifier | None = None
+
+    @model_validator(mode="after")
+    def required_fields(self) -> Self:
+        required = {
+            "step": ("step",),
+            "supplement": ("source",),
+            "answer": ("issue_id", "text"),
+            "approve": ("reviewer",),
+            "reject": ("reviewer", "text"),
+        }
+        for name in required.get(self.action, ()):
+            if getattr(self, name) is None:
+                raise ValueError(f"{self.action} 缺少 {name}")
+        return self
+
+
+class Quality(Contract):
+    condition: Text
+    metric: Text
+    threshold: Text
+    method: Text
+    basis: Text
+
+
+class Requirement(Contract):
+    requirement_id: Identifier
+    type: Literal["FR", "NFR", "BR"]
+    role: Text
+    description: Text
+    evidence_ids: list[Identifier] = Field(min_length=1)
+    acceptance: Text
+    confirmed: bool
+    quality: Quality | None = None
+    constraints: list[Text] | None = None
+    dependencies: list[Identifier] | None = None
+    impact: list[Text] | None = None
+    interpretation: Text | None = None
+    priority: Literal["must", "should", "could", "wont"] | None = None
+    rationale: Text | None = None
+    test_ids: list[Identifier] | None = None
+
+    @model_validator(mode="after")
+    def require_quality(self) -> Self:
+        if self.type == "NFR" and self.quality is None:
+            raise ValueError("NFR 必须提供 quality")
+        return self
+
+
+class Issue(Contract):
+    issue_id: Identifier
+    kind: Literal["duplicate", "ambiguity", "missing", "conflict", "dependency", "risk"]
+    question: Text
+    evidence_ids: list[Identifier]
+    requirement_ids: list[Identifier]
+    status: Literal["open", "resolved"]
+    answer: Text | None = None
+    options: list[Text] | None = None
+    reason: Text | None = None
+
+
+class Draft(Contract):
+    task_id: Identifier
+    requirements: list[Requirement]
+    issues: list[Issue]
+    resource_limit: Text | None = None
+
+
+class Review(Contract):
+    revision: Count
+    reviewer: Identifier
+    decision: Literal["approve", "reject"]
+    reason: Text | None = None
+
+    @model_validator(mode="after")
+    def require_reason(self) -> Self:
+        if self.decision == "reject" and self.reason is None:
+            raise ValueError("退回必须提供 reason")
+        return self
+
+
+class Trace(Contract):
+    requirement_id: Identifier
+    evidence_ids: list[Identifier] = Field(min_length=1)
+    test_id: Identifier
+    expected: Text
+    actual: Text | None = None
+    verdict: Literal["pending", "passed", "failed"]
+    document_refs: list[Text] | None = None
+
+
+class Release(Contract):
+    version: Identifier
+    task_id: Identifier
+    approved_at: Timestamp
+    reviewer: Identifier
+    requirements: list[Requirement] = Field(min_length=1)
+    traces: list[Trace]
+
+
+class Task(Contract):
+    state: TaskState
+    input: TaskCreate
+    index_id: Identifier | None = None
+    search: SearchResult | None = None
+    draft: Draft | None = None
+    release: Release | None = None

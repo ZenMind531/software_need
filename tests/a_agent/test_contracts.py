@@ -24,6 +24,17 @@ MODELS = [
     a.Event,
     a.Answer,
     a.ExtractIn,
+    a.TaskCreate,
+    a.TaskState,
+    a.Task,
+    a.Command,
+    a.Quality,
+    a.Requirement,
+    a.Issue,
+    a.Draft,
+    a.Review,
+    a.Trace,
+    a.Release,
 ]
 
 
@@ -48,6 +59,13 @@ def test_model_against_contract(model, example):
         schema["required"]
     )
     extra = {
+        "TaskState": example("Task")["state"],
+        "Quality": dict(
+            condition="100 并发", metric="P95", threshold="2s", method="压测", basis="负载规范"
+        ),
+        "Requirement": example("Release")["requirements"][0],
+        "Issue": example("Draft")["issues"][0],
+        "Trace": example("Release")["traces"][0],
         "Source": example("IndexRequest")["sources"][0],
         "Evidence": example("SearchResult")["evidence"][0],
         "Answer": {"issue_id": "I01", "text": "以访谈为准"},
@@ -150,3 +168,40 @@ def test_no_nulls_in_nested_event_json(service, example):
     for body in (event.model_dump(), event.to_dict(), json.loads(event.model_dump_json())):
         assert body["output"]["nested"] == {"counts": [0, 1]}
         validate("Event", body)
+
+
+@pytest.mark.parametrize("model", [a.Command, a.Requirement, a.Review])
+def test_all_conditional_fields_against_openapi(model, example):
+    from jsonschema import ValidationError as SchemaError
+
+    name = model.__name__
+    for rule in SCHEMAS[name]["allOf"]:
+        payload = {
+            "Command": dict(
+                revision=0,
+                step="ingest",
+                source=example("TaskCreate")["sources"][0],
+                issue_id="I01",
+                text="依据",
+                reviewer="D",
+            ),
+            "Review": dict(example("Review"), reason="请修订"),
+            "Requirement": dict(
+                example("Draft")["requirements"][0],
+                quality=dict(condition="C", metric="M", threshold="T", method="P", basis="B"),
+            ),
+        }[name]
+        for field, constraint in rule["if"]["properties"].items():
+            payload[field] = constraint["const"]
+        validate(name, model.model_validate(payload).to_dict())
+        for required in rule["then"]["required"]:
+            missing = {k: v for k, v in payload.items() if k != required}
+            with pytest.raises(SchemaError):
+                validate(name, missing)
+            with pytest.raises(ValidationError):
+                model.model_validate(missing)
+
+
+@pytest.mark.parametrize("name", ["Command", "Command.step", "Command.answer", "Command.approve"])
+def test_command_examples(name, example):
+    assert a.Command.model_validate(example(name)).to_dict() == example(name)
