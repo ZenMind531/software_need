@@ -24,3 +24,14 @@ cases.json 存放三组 ExtractIn。handoff.json 是规则演示生成的两组�
 运营核对“下面”及计数口径，E 核对缺图和重复执行，A 核对补证与暂停，B 核对旧修订号，D 核对版本和测试关联。评审记录逐项填写日期、角色、任务号、需求号、原始反馈、结论、修订前后差异、复测结果及证据位置。保留真实答复，未执行项留空。
 
 AI 使用说明：本模块由 Codex 协助编写规则、页面、测试和文档。离线样例没有调用真实模型。运行时提示词保存在后端 PROMPT 中。需由组员复核需求含义和验收条件，真实日志由接入 B 后的脱敏事件提供。
+
+## 跨模块测试
+
+安装工作台依赖后，运行原 Python 测试发现命令会同时执行 test_platform_link.py。测试使用临时 SQLite、实际 A 检索与命令处理、B 网关和 C 客户端，覆盖旧修订、人工澄清、失败重试及待审核边界。live 报文测试替换 HTTP 传输，不访问外部模型。
+
+```powershell
+node --test tests/c_analysis/entry.test.mjs tests/c_analysis/panel.test.mjs
+python -B -m backend.modules.c_analysis.workbench --check
+```
+
+第一条用 DOM 替身验证插件挂载与提交。第二条启动临时 B 工作台，以 HTTP 创建样例任务、答复并运行至待审核，结束后释放数据库。真实浏览器验收步骤见后端说明。

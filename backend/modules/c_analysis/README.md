@@ -78,3 +78,22 @@ flowchart TD
 ```
 
 规划先排除阻塞项，再按硬约束、普通目标、可选增强分配容量。前置项与依赖它的需求一起计入，容量不足则暂缓。排序结果不代表批准。A 应保证同一证据编号对应同一业务含义，复合规则尽量按单条拆分。当前每段最多生成一项，规则模式只覆盖示例及部分固定表达，冲突检测聚焦颜色图复用和同指标阈值差异，不能替代角色评审。
+
+## A/B/C 联调入口
+
+Windows 双击 frontend/modules/c_analysis/start-workbench.cmd。建议 Python 3.11。首次启动将使用 C 目录下独立的 .venv，按 B 的 backend/requirements.txt 安装依赖，并满足 A 的 pydantic>=2.11 约束。先用临时数据库运行 HTTP 自检，通过后才启动工作台。启动失败时保留终端错误。原来的 start.cmd 仍只运行 C 的离线样例。
+
+已有依赖的环境可以在仓库根目录运行
+
+```powershell
+python -B -m backend.modules.c_analysis.workbench --check
+python -B -m backend.modules.c_analysis.workbench
+```
+
+1. 在工作台用内置颜色图样例新建任务，点击“一键运行”。A 负责建库及检索，C 面板显示原文和待澄清项。
+2. 在 C 面板输入“优先侧面图”并记录答复，等待 B 刷新，再点“一键运行”。检查 FR 的 must 建议、证据编号、两次网关事件及 revision=3。
+3. 到 needs_review 即停止。D 尚未接入，批准和退回会返回 503，不会创建模拟发布版本。启动器禁用 B 演示命令，独立任务库及知识库位于 C 后端 var 目录，未更改公共配置。
+
+A 可直接将 integration.AnalysisClient() 注入 AgentService 的 analysis_client，任务必须已登记在 B。联调启动器仅在专用进程中临时提供命令路由，正式集成请使用 A 的路由，避免重复注册。B 如需内部 HTTP 工具，REQ_ROUTERS 加入 backend.modules.c_analysis.routes，需通过 B 的 internal 鉴权。C 面板只走任务命令。
+
+一键脚本固定 MODEL_MODE=mock。B 网关记录模拟回执，C 使用本地规则生成候选。真实模型须由组内配置 B 的 MODEL_URL、MODEL_KEY、MODEL_NAME，在进程环境中明确设置 MODEL_MODE=live 后运行上述第二条 Python 命令。仅使用获准发送的材料，真实失败不会回落至模拟。不要将密钥写入仓库。

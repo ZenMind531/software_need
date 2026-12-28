@@ -16,17 +16,20 @@ STATIC = {
 }
 
 
-def call(name, data, invoke=None):
+def call(name, data, invoke=None, extractor=None):
     try:
         if name not in TOOLS:
             raise Invalid("path", "未知工具", 404)
-        result = extract(data, invoke) if name == "extract" else TOOLS[name](data)
+        if name == "extract":
+            result = extractor(data) if extractor else extract(data, invoke)
+        else:
+            result = TOOLS[name](data)
         return 200, result
     except Invalid as e:
         return e.status, e.body
 
 
-def register(app, invoke=None, prefix=PREFIX):
+def register(app, invoke=None, prefix=PREFIX, *, extractor=None):
     """Register once on B's FastAPI app; no global exception handlers."""
     from fastapi import Request
     from fastapi.responses import JSONResponse
@@ -38,7 +41,7 @@ def register(app, invoke=None, prefix=PREFIX):
                 body = await request.json()
             except (ValueError, UnicodeError):
                 return JSONResponse(Invalid("body", "JSON 格式错误", 400).body, status_code=400)
-            code, result = await run_in_threadpool(call, tool, body, invoke)
+            code, result = await run_in_threadpool(call, tool, body, invoke, extractor)
             return JSONResponse(result, status_code=code)
         return handle
 
