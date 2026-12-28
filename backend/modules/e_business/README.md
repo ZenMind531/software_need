@@ -1,5 +1,21 @@
 # E 服装电商业务模块
 
+## 在 B 的工作台运行
+
+需要包含 B 的 backend/main.py 及 shared/platform.py 的工作树。以下命令在仓库根目录运行，使用独立虚拟环境。联调包已经包含未修改的 B 代码。
+
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt -r backend/modules/e_business/requirements.txt
+.\backend\modules\e_business\start_platform.cmd
+~~~
+
+在 http://127.0.0.1:8876/ 新建或选择任务。打开步骤结果下方的「E　商品文案与图片处理」。任务号由平台提供。关闭面板、刷新同一任务保留当前内容，切换任务前请导出结果。演示脚本仅在当前进程启用 B 的演示模式、模拟模型和 E 路由，使用 var/e_business 下的两份独立测试库。启动不会改变团队 .env。
+
+已有 B 服务时，将 backend.modules.e_business.app 追加到 REQ_ROUTERS，保留其他组员的模块名，安装本目录 requirements.txt 并重启。B 通过 entry.js 自动发现前端。router 提供 /business 下的五个 POST 和 /business/local 下的辅助接口。/api/v1 前缀由 B 挂载时统一添加。业务字段和 OpenAPI 说明从 contracts/openapi.yaml 读取。E 的自定义路由只处理自身异常。
+
+## 单独运行 E
+
 本模块在仓库根目录运行，已用 Windows、Python 3.14 验证。安装依赖后启动单进程服务。
 
 ```powershell
@@ -19,10 +35,9 @@ python -m venv .venv
 5. 图片按一个款式一批上传。相对路径保留，按内容摘要去重。视觉模型给标签，select 函数安排七类目标。海报按上半身、全身、下半身选，有 ya 时整组跳过待确认。颜色图不复用主图，未确认“下面”前暂优先侧面。预览只存映射，确认时重查原图摘要，同批次同目标跳过。单机副本按文件编号保存在 SQLite，页面可下载。
 6. 颜色图验证从 Release.traces 读取用例，运行甲乙和移走乙两种情况，分别写 TestResult。第二次使用第一次返回的 revision。遇到冲突停止，由人重读后处理。只适用于预期明确包含甲、乙、缺的课程用例。
 
-## 交给 B 和 D
+## 网关与数据
 
-默认 mock。联调前在启动进程中设置 E_API 为 B 提供的完整接口前缀（如 http://127.0.0.1:8000/api/v1），使用该环境独立的 E_DB 路径。由 B 创建 task_id，再填写任务号。后端访问 /files、/model/invoke、/sandbox/submissions，以及 D 的任务、版本与 results。模型提示词在 rules.py 与 app.py 的核查分支，参数为 task_id、agent=E、prompt，图片另传 file_ids。模型需支持图片和纯 JSON 标签数组。拒收 mock 模型作为正式结果。当前未接入真实服务，不含密钥。
-
-B 可独立运行本服务，并代理 /api/v1/business 下的 excel、copy、validate、images/preview、images/rename 五个 POST。也可将 backend.modules.e_business.app.router 注册至 FastAPI，保留其前缀并注册 Problem 与 RequestValidationError 的处理器 handle。页面另需本模块的 /local 辅助路由，独立服务可直接嵌入。公共字段以 contracts/openapi.yaml 为准。B 的文件服务须确保文件编号不可变并保护原图，E 不调用覆盖或删除。正式图片必须经过授权登记。本地模拟读取预置标签或文件名关键词，不分析真实像素，不能据此报告识别准确率。
-
-本机数据在 var/e_business/store.sqlite，事件在 items 表 kind=event，记录工具、模式、时间、编号及结果，样例见 tests/e_business。原文、文件、回执仅用于本地功能，不提交数据库。正式通信日志由 B 统一记录。AI 辅助编写了代码、离线文案、提示词和测试，正式答辩须由组员复核样本并补充实际用户反馈。
+- 平台内运行时，文件上传和读取沿用 B 的会话鉴权，填报使用 /sandbox/submissions。E 的后端经 B 鉴权后调用 gateway.invoke。网关按任务写日志，浏览器不需要密钥。B 的 MODEL_MODE=mock 时文案来自 copybook.txt，图片按预置标签或文件名选取，填报会写入 B 当前使用的测试库。模拟响应不代表视觉识别准确率。
+- 正式模式由 B 配置 MODEL_MODE=live 和上游服务，E 的提示词在 rules.py 和 app.py。未获授权的资料不可外发。仅在团队测试环境操作。D 的版本、结果路由未挂载时不会虚构登记成功。
+- 跨进程运行时，在 E 启动前设置 E_API 为 B 的完整接口前缀（例如 http://127.0.0.1:8000/api/v1），两个后端环境变量 INTERNAL_TOKEN 须一致。只向受信任的 B 地址发送文件和模型请求，不把令牌放进页面或仓库。跨进程模式拒收 mock 作为正式模型结果。切换环境应分别指定 E_DB。
+- 未配置 E_API 的独立模式只使用本地数据和模拟回执。运行记录保存在 E_DB，默认为 var/e_business/store.sqlite。当前为单机教学版本，勿公开部署。AI 辅助编写代码、提示词、样例及测试。真实用户反馈和客户素材授权须另外核实。

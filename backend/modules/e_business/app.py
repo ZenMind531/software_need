@@ -1,4 +1,4 @@
-"""E 单机入口。共享能力通过 E_API 指向团队 /api/v1。"""
+"""E 独立入口 app 与 B 平台插件 router。"""
 import io
 import json
 import os
@@ -13,7 +13,6 @@ from urllib.parse import quote
 from uuid import uuid4
 from zipfile import ZipFile
 
-import httpx
 import yaml
 from fastapi import APIRouter, FastAPI, File, Form, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
@@ -21,6 +20,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from jsonschema import Draft202012Validator
 from PIL import Image, ImageDraw
 
+from .platform_link import BusinessRoute, Problem, call, host, mock_gateway
 from .read_excel import read_fabrics
 from .rules import BOOK, COPY_PROMPT, IMAGE_PROMPT, TAGS, inspect_text, insufficient, safe_path, select
 
@@ -30,7 +30,9 @@ API = os.getenv("E_API", "").rstrip("/")
 DB = Path(os.getenv("E_DB", ROOT / "var/e_business/store.sqlite"))
 SPEC = yaml.safe_load((ROOT / "contracts/openapi.yaml").read_text(encoding="utf8"))
 app = FastAPI(title="ReqMind · E")
-router = APIRouter(prefix="/api/v1/business")
+app.state.e_standalone = True
+router = APIRouter(prefix="/business", route_class=BusinessRoute)
+helpers = APIRouter(prefix="/local", route_class=BusinessRoute, include_in_schema=False)
 lock = RLock()
 
 
@@ -38,12 +40,27 @@ def uid(prefix):
     return prefix + uuid4().hex
 
 
-class Problem(Exception):
-    def __init__(self, status, message):
-        self.status, self.message = status, message
+def backend():
+    return "mounted" if host.get() is not None else API
 
 
-@app.exception_handler(Problem)
+def contract(path):
+    """把共享 YAML 的字段展开到 FastAPI 文档，避免依赖宿主组件名。"""
+    def expand(item):
+        if isinstance(item, list):
+            return [expand(x) for x in item]
+        if not isinstance(item, dict):
+            return item
+        if "$ref" in item:
+            return expand(SPEC["components"]["schemas"][item["$ref"].split("/")[-1]])
+        return {k: expand(v) for k, v in item.items()}
+
+    spec = expand(SPEC["paths"]["/business" + path]["post"])
+    spec["responses"]["422"] = spec["responses"]["default"]
+    return router.post(path, operation_id=spec["operationId"], summary=spec["summary"],
+                       openapi_extra=spec)
+
+
 @app.exception_handler(RequestValidationError)
 async def handle(request: Request, exc):
     status = getattr(exc, "status", 422)
@@ -61,6 +78,9 @@ def check(name, data):
 
 
 def store(kind, key, value=None, blob=None):
+    if host.get() is not None:
+        # B 的 demo 与正式平台隔离，避免复用旧回执和预览。
+        key = json.dumps([os.getenv("REQ_DB") or "platform", os.getenv("MODEL_MODE", "mock"), key])
     DB.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(DB)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS items(kind, id, value, data, PRIMARY KEY(kind,id))")
@@ -75,18 +95,11 @@ def store(kind, key, value=None, blob=None):
 
 def event(tool, **data):
     store("event", uid("L"), dict(time=datetime.now(timezone.utc).isoformat(),
-                                 tool=tool, mode="live" if API else "mock", **data))
+                                 tool=tool, mode="live" if backend() and not mock_gateway() else "mock", **data))
 
 
 def remote(path, **kwargs):
-    try:
-        resp = httpx.request("POST" if kwargs else "GET", API + path, timeout=60, **kwargs)
-        if resp.is_error:
-            raise Problem(resp.status_code if resp.status_code in (400, 403, 404, 409, 422) else 503,
-                          "团队接口调用失败，请核对任务、权限和版本")
-        return resp.content if path.startswith("/files/") else resp.json()
-    except (httpx.HTTPError, ValueError):
-        raise Problem(503, "团队接口暂不可用或响应格式错误") from None
+    return call(API, path, **kwargs)
 
 
 def model(task, prompt, ids=None):
@@ -98,14 +111,19 @@ def model(task, prompt, ids=None):
     result = check("ModelOut", remote("/model/invoke", json=check("ModelIn", body)))
     event("model", task_id=task, request_id=result["request_id"],
           elapsed_ms=result["elapsed_ms"], branch=result["mode"])
+    if mock_gateway() and result["mode"] == "mock":
+        # B 的 mock 只回显请求，页面明确标注离线样例来源。
+        if prompt.startswith(COPY_PROMPT):
+            return BOOK.get(json.loads(prompt[len(COPY_PROMPT):]).strip(), "")
+        return ""
     if result["mode"] != "live":
         raise Problem(503, "团队网关返回 mock，不能作为正式结果")
     return result["content"].strip()
 
 
 def register(name, data):
-    if API:
-        media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" if name.endswith(".xlsx") else Image.MIME[Image.open(io.BytesIO(data)).format]
+    if backend():
+        media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" if name.lower().endswith(".xlsx") else Image.MIME[Image.open(io.BytesIO(data)).format]
         return check("FileRef", remote("/files", files={"file": (name, data, media)}))["file_id"]
     fid = uid("F")
     store("file", fid, {}, data)
@@ -113,7 +131,7 @@ def register(name, data):
 
 
 def read_file(fid):
-    data = remote("/files/" + quote(fid, safe="")) if API else store("file", fid)
+    data = remote("/files/" + quote(fid, safe="")) if backend() else store("file", fid)
     if data is None:
         raise Problem(404, "文件不存在")
     return data
@@ -129,12 +147,12 @@ def script():
     return FileResponse(UI / "app.js", media_type="text/javascript")
 
 
-@app.get("/local/config")
+@helpers.get("/config")
 def config():
-    return dict(live=bool(API))
+    return dict(live=bool(backend()), mounted=host.get() is not None, mock=mock_gateway())
 
 
-@app.post("/local/upload")
+@helpers.post("/upload")
 def upload(file: UploadFile = File(), source: str = Form(""), authorized: bool = Form(False)):
     data = file.file.read(16 * 1024 * 1024 + 1)
     if len(data) > 16 * 1024 * 1024:
@@ -151,7 +169,7 @@ def upload(file: UploadFile = File(), source: str = Form(""), authorized: bool =
     return dict(file_id=fid)
 
 
-@app.get("/local/files/{fid}")
+@helpers.get("/files/{fid}")
 def download(fid: str):
     record = store("output", fid)
     if not record:
@@ -160,13 +178,13 @@ def download(fid: str):
                     headers={"Content-Disposition": 'attachment; filename="' + record["target"] + '"'})
 
 
-@app.post("/local/sample")
+@helpers.post("/sample")
 def sample():
     fid = register("sample.xlsx", (ROOT / "data/原始样例数据.xlsx").read_bytes())
     return excel(dict(file_id=fid, batch_id=uid("B")))
 
 
-@router.post("/excel")
+@contract("/excel")
 def excel(body: dict):
     check("Sheet", body)
     data = read_file(body["file_id"])
@@ -202,13 +220,13 @@ def base(body):
         source = {r["row"]: r["original"] for r in saved}
         if any(source.get(r["row"]) != r["original"] for r in rows):
             raise Problem(409, "原文与样表不符")
-    if API and not body.get("task_id"):
+    if backend() and not body.get("task_id"):
         raise Problem(400, "联调需提供任务编号")
     return batch
 
 
 def key(body, row):
-    return json.dumps([API, body["batch_id"], row["row"]])
+    return json.dumps([backend(), body.get("task_id"), body["batch_id"], row["row"]])
 
 
 def process(body, generate):
@@ -227,14 +245,14 @@ def process(body, generate):
                 result.update(status="needs_info", reason=inspect_text(raw, ""))
             elif generate:
                 if raw not in cache:
-                    cache[raw] = model(body.get("task_id"), COPY_PROMPT + json.dumps(raw, ensure_ascii=False)) if API else BOOK.get(raw.strip(), "")
+                    cache[raw] = model(body.get("task_id"), COPY_PROMPT + json.dumps(raw, ensure_ascii=False)) if backend() else BOOK.get(raw.strip(), "")
                 text = cache[raw]
                 result.update(status="draft" if text else "needs_info")
                 if not text:
                     result["reason"] = "离线样例未覆盖，请接入模型或手动编辑"
             else:
                 reason = inspect_text(raw, text)
-                if reason == "需核对事实" and API:
+                if reason == "需核对事实" and backend() and not mock_gateway():
                     if (raw, text) not in cache:
                         cache[raw, text] = model(body["task_id"], "审查文案是否忠实且无广告。新增无依据成分、效果、数值或指令均拒绝。仅通过时输出 PASS，否则输出拒绝原因。数据：" + json.dumps([raw, text], ensure_ascii=False))
                     reason = "" if cache[raw, text] == "PASS" else "模型未通过事实核对"
@@ -251,19 +269,19 @@ def process(body, generate):
     return check("CopyBatch", {**body, "rows": out})
 
 
-@router.post("/copy")
+@contract("/copy")
 def copy(body: dict):
     return process(body, True)
 
 
-@router.post("/validate")
+@contract("/validate")
 def validate(body: dict):
     return process(body, False)
 
 
 def sandbox(payload):
     check("Submission", payload)
-    if API:
+    if backend():
         return check("Receipt", remote("/sandbox/submissions", json=payload))
     k = json.dumps([payload["batch_id"], payload["row"]])
     old = store("sandbox", k)
@@ -273,7 +291,7 @@ def sandbox(payload):
     return dict(receipt_id=record["receipt_id"], duplicate=bool(old))
 
 
-@app.post("/local/submit")
+@helpers.post("/submit")
 def submit(body: dict):
     if body.get("authorized") is not True:
         raise Problem(403, "需要明确授权")
@@ -304,6 +322,8 @@ def submit(body: dict):
                 store("retry", k, exc.status == 503)
             event("submit", batch=data["batch_id"], row=row["row"], status=row["status"])
     return data
+
+
 def verify_image(name, data):
     try:
         with Image.open(io.BytesIO(data)) as image:
@@ -314,9 +334,9 @@ def verify_image(name, data):
         raise Problem(422, "图片损坏或扩展名与格式不符") from None
 
 
-@app.post("/local/demo")
+@helpers.post("/demo")
 def demo():
-    if API:
+    if backend() and not mock_gateway():
         raise Problem(403, "联调时请上传授权图片")
     images = []
     for i, tags in enumerate(["person front", "person side", "person back", "person full",
@@ -336,7 +356,7 @@ def demo():
 def recognize(img, task):
     if img.get("tags"):
         return img["tags"]
-    if API:
+    if backend() and not mock_gateway():
         try:
             tags = json.loads(model(task, IMAGE_PROMPT, [img["file_id"]]))
             if isinstance(tags, list) and all(t in TAGS.split() for t in tags):
@@ -351,7 +371,7 @@ def recognize(img, task):
     return [t for t in TAGS.split() if t in words] + [v for k, v in aliases.items() if k in words]
 
 
-@router.post("/images/preview")
+@contract("/images/preview")
 def preview(body: dict):
     check("ImageBatch", body)
     images = body["images"]
@@ -381,26 +401,26 @@ def preview(body: dict):
     plan["conflicts"].extend(warnings)
     pid = uid("P")
     plan["preview_id"] = pid
-    store("plan", pid, dict(plan=plan, batch=body["batch_id"], hashes=hashes, api=API))
+    store("plan", pid, dict(plan=plan, batch=body["batch_id"], hashes=hashes, api=backend()))
     event("preview", preview=pid, count=len(plan["mapping"]))
     return check("Preview", plan)
 
 
-@router.post("/images/rename")
+@contract("/images/rename")
 def rename(body: dict):
     check("Rename", body)
     if not body["confirmed"]:
         raise Problem(403, "请确认预览")
     pid = body["preview_id"]
     record = store("plan", pid)
-    if not record or record["api"] != API:
+    if not record or record["api"] != backend():
         raise Problem(404, "预览不存在")
     out = dict(created_ids=[], skipped=[], conflicts=list(record["plan"]["conflicts"]))
     with lock:
         todo = []
         for item in record["plan"]["mapping"]:
             fid, name = item["file_id"], item["target"]
-            k = json.dumps([API, record["batch"], name])
+            k = json.dumps([backend(), record["batch"], name])
             if store("target", k):
                 out["skipped"].append(name)
                 continue
@@ -417,16 +437,23 @@ def rename(body: dict):
     return check("Output", out)
 
 
-@app.post("/local/regression")
+@helpers.post("/regression")
 def regression(body: dict):
-    if API and not body.get("confirmed"):
+    if backend() and not body.get("confirmed"):
         raise Problem(403, "请确认向 D 登记实测")
     task, version = body.get("task_id", ""), body.get("version", "")
     if not all(isinstance(v, str) and re.fullmatch(r"[\w-]+", v) for v in (task, version)):
         raise Problem(422, "请填写任务和版本")
     path = "/tasks/" + task
-    release = remote(path + "/releases/" + version) if API else json.loads(
-        (ROOT / "contracts/examples/Release.json").read_text(encoding="utf8"))
+    if backend():
+        try:
+            release = remote(path + "/releases/" + version)
+        except Problem as exc:
+            if exc.status == 404:
+                raise Problem(404, "未找到批准版本，请检查 D 是否已接入及版本号", exc.request_id) from None
+            raise
+    else:
+        release = json.loads((ROOT / "contracts/examples/Release.json").read_text(encoding="utf8"))
     if (release["task_id"], release["version"]) != (task, version):
         raise Problem(409, "任务或版本不匹配")
     trace = next((t for t in release["traces"] if t["test_id"] == body.get("test_id")), None)
@@ -435,7 +462,7 @@ def regression(body: dict):
     if not all(s in trace["expected"] for s in ("甲", "乙", "缺")):
         raise Problem(409, "请选择甲乙颜色图用例")
     images = json.loads((ROOT / "contracts/examples/ImageBatch.json").read_text(encoding="utf8"))["images"]
-    revision = remote(path)["state"]["revision"] if API else store("revision", task) or 4
+    revision = remote(path)["state"]["revision"] if backend() else store("revision", task) or 4
     results = []
     for case, expected in [(images, "F02"), (images[:1], "缺图")]:
         plan = select(case)
@@ -444,7 +471,7 @@ def regression(body: dict):
         result = check("TestResult", dict(revision=revision, version=version, test_id=trace["test_id"],
                        actual=("甲已作主图，甲乙均在：" if len(case) == 2 else "移走乙：") + actual,
                        verdict="passed" if actual == expected else "failed"))
-        if API:
+        if backend():
             revision = remote(path + "/results", json=result)["state"]["revision"]
         else:
             revision += 1
@@ -454,4 +481,7 @@ def regression(body: dict):
     return dict(expected=trace["expected"], results=results)
 
 
-app.include_router(router)
+router.include_router(helpers)
+app.include_router(router, prefix="/api/v1")
+# 兼容独立演示页面的旧地址，B 挂载时不会占用这些路径。
+app.include_router(helpers)

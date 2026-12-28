@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
 const biz = '/api/v1/business/';
+const local = location.pathname === '/' ? '/local/' : biz+'local/';
 let batch, images, plan, live, busy = false;
 const statusName = {pending:'待生成',needs_info:'待补充',draft:'待校验',valid:'通过',
   invalid:'未通过',submitted:'已填报',failed:'失败'};
@@ -68,9 +69,9 @@ async function upload(file) {
   const form=new FormData();
   form.append('file',file,file.name);form.append('source',$('source').value);
   form.append('authorized',$('permit').checked);
-  return (await call('/local/upload',form)).file_id;
+  return (await call(local+'upload',form)).file_id;
 }
-action('sample',async()=>draw(await call('/local/sample',{})));
+action('sample',async()=>draw(await call(local+'sample',{})));
 action('load',async()=>draw(await call(biz+'excel',{batch_id:crypto.randomUUID(),file_id:await upload($('sheet').files[0])})));
 function current(){
   if (!batch) throw Error('请先载入 Excel');
@@ -83,7 +84,7 @@ for(const id of ['send','retry']) action(id,async()=>{
   const data=current();
   if(!$('auth').checked) throw Error('请先核实并授权');
   if(!data.rows.some(r=>r.status===(id==='send'?'valid':'failed'))) throw Error('没有可操作行，请先校验或检查失败原因');
-  draw(await call('/local/submit',{batch:data,authorized:true,retry:id==='retry'}));
+  draw(await call(local+'submit',{batch:data,authorized:true,retry:id==='retry'}));
   return live?'请核对团队回执':'本地模拟完成，未发送至团队';
 });
 action('save',()=>{
@@ -99,7 +100,7 @@ for(const id of ['folder','source','permit','meaning','task']) $(id).onchange=()
   clearPlan();if(id!=='meaning') images=null;
 };
 action('demo',async()=>{
-  clearPlan();$('folder').value='';images=await call('/local/demo',{});
+  clearPlan();$('folder').value='';images=await call(local+'demo',{});
   return '已载入 12 张标签卡，点击预览查看七类选图';
 });
 action('preview',async()=>{
@@ -128,19 +129,26 @@ action('rename',async()=>{
   const names=plan.mapping.filter(m=>!out.skipped.includes(m.target));
   out.created_ids.forEach((id,i)=>{
     const a=document.createElement('a');a.textContent=names[i].target;
-    a.href='/local/files/'+encodeURIComponent(id);a.download=a.textContent;$('downloads').append(a);
+    a.href=local+'files/'+encodeURIComponent(id);a.download=a.textContent;$('downloads').append(a);
   });
   return '新增 '+out.created_ids.length+' 张，跳过 '+out.skipped.length+' 张。点击文件名下载副本。';
 });
 action('run',async()=>{
   if(!$('report').checked) throw Error('请确认登记结果');
-  const r=await call('/local/regression',{task_id:task(),version:$('version').value,test_id:$('case').value,confirmed:true});
+  const r=await call(local+'regression',{task_id:task(),version:$('version').value,test_id:$('case').value,confirmed:true});
   $('result').textContent='预期：'+r.expected+'\n'+r.results.map(x=>x.test_id+' · r'+x.revision+'　'+x.actual+'　'+x.verdict).join('\n');
   $('report').checked=false;
 });
-call('/local/config').then(c=>{
-  live=c.live;$('demo').hidden=live;
-  $('mode').textContent=live?'团队联调':'本地模拟 · MOCK';
-  $('hint').textContent=live?'使用 B 的文件、模型和填报服务，向 D 登记结果':'文案用样例库，图片用标签或文件名，回执仅保存在本机。';
-  if(live)$('task').value='';
+call(local+'config').then(c=>{
+  live=c.live;
+  $('demo').hidden=live && !c.mock;
+  $('mode').textContent=c.mock?'B 平台 · 模拟模型':live?'团队联调':'本地模拟 · MOCK';
+  $('hint').textContent=c.mock?'文案来自样例库，图片按标签或文件名选取。填报会写入 B 的测试库。':
+    live?'使用 B 的文件、模型和填报服务，向 D 登记结果':'文案用样例库，图片用标签或文件名，回执仅保存在本机。';
+  if(live) $('task').value='';
+  if(c.mounted){
+    $('task').value=new URLSearchParams(location.search).get('task')||'';
+    $('task').readOnly=true;
+    $('task').style.width='min(360px, 100%)';
+  }
 }).catch(e=>notify(e.message,true));
