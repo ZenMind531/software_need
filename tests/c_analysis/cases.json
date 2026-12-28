@@ -1,0 +1,25 @@
+[
+  {
+    "task_id": "C-COPY",
+    "question": "文案字数的边界是什么？",
+    "evidence": [
+      {"source_id":"S02","source_version":"v1","evidence_id":"EV02","locator":"五人开发分工与验收计划，第4页，作业一","quote":"目标为50–65 字，说明计数方法，过滤营销、夸大及无事实依据的内容。","score":1}
+    ]
+  },
+  {
+    "task_id": "C-CONFLICT",
+    "question": "两份说明对主图复用的要求是否一致？",
+    "evidence": [
+      {"source_id":"S03","source_version":"v1","evidence_id":"EV03","locator":"五人开发分工与验收计划，第4页，第一次联调","quote":"颜色图不得复用主图","score":1},
+      {"source_id":"S04","source_version":"v1","evidence_id":"EV04","locator":"仿真访谈第1条，反转第4页规则以测试冲突检测","quote":"颜色图可以复用主图。","score":0.8}
+    ]
+  },
+  {
+    "task_id":"C-QUALITY",
+    "question":"如何验证保护原图和重试行为？",
+    "evidence":[
+      {"source_id":"S05","source_version":"v1","evidence_id":"EV05","locator":"五人开发分工与验收计划，第4页，作业二","quote":"保留原图、输出副本、不覆盖已有目标","score":1},
+      {"source_id":"S06","source_version":"v1","evidence_id":"EV06","locator":"仿真质量评审，按第4页连续两次执行要求构造","quote":"条件：相同输入连续执行两次；指标：既有文件被覆盖数；阈值：0 个；测法：比对两次执行前后已有文件内容；依据：分工第4页要求已有命名文件保持不变","score":1}
+    ]
+  }
+]

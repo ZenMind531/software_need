@@ -1,0 +1,156 @@
+[
+  {
+    "input": {
+      "task_id": "T01",
+      "question": "颜色图能否复用主图？",
+      "evidence": [
+        {
+          "evidence_id": "EV01",
+          "source_id": "S01",
+          "source_version": "v1",
+          "locator": "颜色图规则第 1 行",
+          "quote": "颜色图不得选择已用于主图的图片，优先选择下面或者侧面的人物图。",
+          "score": 0.91
+        }
+      ]
+    },
+    "draft": {
+      "task_id": "T01",
+      "requirements": [
+        {
+          "type": "FR",
+          "role": "商品运营",
+          "interpretation": "规则抽取，待人工核对",
+          "description": "颜色图不得复用主图",
+          "acceptance": "图甲已作主图，只有图乙可用时选图乙。移除乙后提示缺图。",
+          "requirement_id": "FR-01",
+          "evidence_ids": [
+            "EV01"
+          ],
+          "confirmed": false,
+          "constraints": [
+            "颜色图不得选择已用于主图的图片，优先选择下面或者侧面的人物图。"
+          ],
+          "dependencies": [],
+          "impact": [
+            "选图"
+          ]
+        }
+      ],
+      "issues": [
+        {
+          "issue_id": "I01",
+          "kind": "ambiguity",
+          "question": "“下面”指什么？",
+          "reason": "原文存在多种解释，无法唯一判定验收结果。",
+          "evidence_ids": [
+            "EV01"
+          ],
+          "requirement_ids": [
+            "FR-01"
+          ],
+          "options": [
+            "优先侧面图",
+            "指画面下半部",
+            "补充图例"
+          ],
+          "status": "open"
+        }
+      ]
+    },
+    "answers": [
+      {
+        "issue_id": "I01",
+        "text": "仿真假设，优先采用侧面图"
+      }
+    ],
+    "planned": {
+      "task_id": "T01",
+      "requirements": [
+        {
+          "type": "FR",
+          "role": "商品运营",
+          "interpretation": "规则抽取，待人工核对 【人工答复 I01】仿真假设，优先采用侧面图",
+          "description": "颜色图不得复用主图",
+          "acceptance": "图甲已作主图，只有图乙可用时选图乙。移除乙后提示缺图。 澄清口径：仿真假设，优先采用侧面图",
+          "requirement_id": "FR-01",
+          "evidence_ids": [
+            "EV01"
+          ],
+          "confirmed": false,
+          "constraints": [
+            "颜色图不得选择已用于主图的图片，优先选择下面或者侧面的人物图。"
+          ],
+          "dependencies": [],
+          "impact": [
+            "选图"
+          ],
+          "rationale": "核心约束或合规规则",
+          "priority": "must"
+        }
+      ],
+      "issues": [
+        {
+          "issue_id": "I01",
+          "kind": "ambiguity",
+          "question": "“下面”指什么？",
+          "reason": "原文存在多种解释，无法唯一判定验收结果。",
+          "evidence_ids": [
+            "EV01"
+          ],
+          "requirement_ids": [
+            "FR-01"
+          ],
+          "options": [
+            "优先侧面图",
+            "指画面下半部",
+            "补充图例"
+          ],
+          "status": "resolved",
+          "answer": "仿真假设，优先采用侧面图"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "task_id": "C-COPY",
+      "question": "文案字数的边界是什么？",
+      "evidence": [
+        {
+          "source_id": "S02",
+          "source_version": "v1",
+          "evidence_id": "EV02",
+          "locator": "五人开发分工与验收计划，第4页，作业一",
+          "quote": "目标为50–65 字，说明计数方法，过滤营销、夸大及无事实依据的内容。",
+          "score": 1
+        }
+      ]
+    },
+    "draft": {
+      "task_id": "C-COPY",
+      "requirements": [
+        {
+          "type": "BR",
+          "role": "商品运营",
+          "interpretation": "规则抽取，待人工核对",
+          "description": "文案字数必须在 50 至 65 字之间",
+          "acceptance": "仅检查字数时，50、65 字通过，49、66 字不通过。",
+          "requirement_id": "BR-02",
+          "evidence_ids": [
+            "EV02"
+          ],
+          "confirmed": false,
+          "constraints": [
+            "目标为50–65 字，说明计数方法，过滤营销、夸大及无事实依据的内容。"
+          ],
+          "dependencies": [],
+          "impact": [
+            "业务验收"
+          ]
+        }
+      ],
+      "issues": []
+    }
+  }
+]
