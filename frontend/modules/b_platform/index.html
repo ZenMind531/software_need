@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ReqMind · 需求工作台</title>
+  <link rel="stylesheet" href="/ui/modules/b_platform/style.css">
+  <style>[v-cloak]{display:none}</style>
+</head>
+<body>
+<div id="app" v-cloak>
+  <header>
+    <strong>◩　ReqMind</strong><span>需求分析工作台</span>
+    <small id="mode">{{ config.demo ? '模拟联调 · mock' : '正式接口' }}</small>
+    <button id="sandbox" @click="openDialog(sheet)">测试填报</button>
+  </header>
+  <main>
+    <nav>
+      <select id="recent" aria-label="历史任务" :value="state.task_id" :disabled="busy" @change="guard(() => refresh($event.target.value))">
+        <option v-for="row in recent" :key="row.task_id" :value="row.task_id">{{ row.title }} · {{ row.task_id.slice(0,8) }}</option>
+      </select>
+      <button id="refresh" :disabled="busy" @click="guard(() => refresh(state.task_id))">刷新</button>
+      <button class="primary" id="new" :disabled="busy || !config.sample" @click="openDialog(create)">＋ 新建任务</button>
+    </nav>
+    <p id="error" role="alert">{{ error }}</p>
+    <section>
+      <small v-if="task">{{ state.task_id }}　/　修订 {{ state.revision }}　/　{{ labels[state.status] }} {{ state.version }}</small>
+      <small v-else>服装电商 / 项目一</small>
+      <h1>{{ task?.input.title || '从一条业务规则开始' }}</h1>
+      <p>{{ task?.input.question || '新建任务，录入材料或使用课程仿真样例。' }}</p>
+      <div id="steps">
+        <button v-for="(name,key,i) in steps" :key="key" :class="{current:state.next_step===key}"
+          :disabled="busy || state.status!=='ready' || state.next_step!==key"
+          @click="command('step',{step:key})">0{{ i+1 }} {{ name }}</button>
+      </div>
+    </section>
+    <div class="split">
+      <section>
+        <h2>当前操作</h2><p id="pending">{{ pending }}</p>
+        <div id="actions">
+          <button v-for="item in actions" :key="item.action" :class="{primary:item.primary}"
+            :disabled="busy" @click="act(item.action)">{{ item.name }}</button>
+        </div>
+        <h2>步骤结果</h2>
+        <div id="results">
+          <details v-for="(name,key) in steps" :key="key">
+            <summary>{{ name }} · {{ grouped[key].length ? grouped[key].length+' 条记录' : '暂无记录' }}</summary>
+            <pre v-for="event in grouped[key]" :key="event.event_id">{{ pretty(event.output) }}</pre>
+          </details>
+        </div>
+        <div id="extensions"></div>
+        <details><summary>查看完整任务快照</summary><pre>{{ pretty(task) }}</pre></details>
+      </section>
+      <section>
+        <button id="export" :disabled="!task" @click="exportLogs">导出 JSON</button>
+        <h2>通信日志</h2>
+        <event-list :logs="logs"></event-list>
+      </section>
+    </div>
+  </main>
+  <dialog ref="create" id="create">
+    <form id="taskForm" @submit.prevent="guard(createTask,true)">
+      <h2>新建任务</h2>
+      <label>任务名称<input v-model.trim="draft.title" name="title" required></label>
+      <label>业务问题<input v-model.trim="draft.question" name="question" required></label>
+      <label>来源清单 · JSON<textarea v-model="draft.sources" name="sources" rows="11" required></textarea></label>
+      <label>为第一项来源附加文件<input ref="file" type="file" name="file"></label>
+      <p>预填内容为课程仿真样例。使用真实材料时请修改来源和 simulated 字段。</p>
+      <output>{{ feedback }}</output>
+      <button type="button" @click="create.close()">取消</button> <button class="primary" :disabled="busy">创建并打开</button>
+    </form>
+  </dialog>
+  <dialog ref="sheet" id="sheet">
+    <form id="submission" @submit.prevent="guard(submitCopy,true)">
+      <h2>文案测试填报</h2>
+      <label>批次编号<input v-model.trim="copy.batch_id" required name="batch_id"></label>
+      <label>Excel 行号<input v-model.number="copy.row" name="row" type="number" min="2" required></label>
+      <label>文案（50–65 字）<textarea v-model.trim="copy.copy_text" required rows="5" name="copy_text"></textarea></label>
+      <label><input v-model="copy.authorized" type="checkbox" required name="authorized"> 已校验为 valid 且获授权</label>
+      <output>{{ feedback }}</output>
+      <button type="button" @click="sheet.close()">关闭</button> <button class="primary" :disabled="busy">提交</button>
+    </form>
+  </dialog>
+</div>
+<template id="events-template">
+  <div id="events">
+    <p v-if="!logs.length">执行步骤后，可展开查看脱敏请求和响应。</p>
+    <details v-for="log in newest" :key="log.event_id">
+      <summary>{{ new Date(log.at).toLocaleTimeString() }} · {{ steps[log.step] }} · {{ log.tool }} · {{ log.status }} · {{ log.elapsed_ms }} ms</summary>
+      <pre>{{ pretty(log) }}</pre>
+    </details>
+  </div>
+</template>
+<script type="module" src="/ui/modules/b_platform/app.js"></script>
+</body>
+</html>

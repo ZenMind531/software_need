@@ -1,0 +1,16 @@
+*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#192940;font:15px/1.6 "Microsoft YaHei",sans-serif}
+header,nav,#actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{background:#142841;color:white;padding:16px 5%}strong{font-size:22px}
+header small{margin-left:auto;color:#92e0cc}main{width:min(1240px,94%);margin:32px auto}nav{justify-content:flex-end}select{margin-right:auto;max-width:100%}
+button,input,select,textarea{font:inherit;background:white;color:inherit;border:1px solid #ccd4df;border-radius:6px;padding:8px 14px}
+button,summary{cursor:pointer}button:hover:enabled{border-color:#008570;color:#007564}button:disabled{cursor:default;color:#728091;background:#f7f8fa}
+.primary,.primary:hover:enabled{background:#006e63;color:white;border-color:#006e63}header button{color:#142841}
+section,dialog{background:white;padding:26px;border:1px solid #dde3eb;border-radius:10px;min-width:0}
+h1,h2,p{margin:4px 0 14px;overflow-wrap:anywhere}h1{font-size:29px}h2{font-size:18px}small,p{color:#52637a}
+#steps{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:26px}#steps button{padding:14px 0}
+#steps .current{background:#def3ed;color:#006053;border-color:#51aa99;font-weight:bold}
+.split{display:grid;grid-template-columns:2fr 3fr;gap:18px;margin-top:18px}#export{float:right;font-size:13px}
+details{border-top:1px solid #e3e8ee;padding:13px 0;clear:both}summary{overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7fa;padding:12px}
+#actions{margin:20px 0}dialog{width:min(560px,95%)}dialog::backdrop{background:#14284188}label,output{display:block;margin:12px 0}
+input:not([type=checkbox]),textarea{display:block;width:100%}textarea{font:14px/1.5 monospace}
+#error,output{color:#a24024;overflow-wrap:anywhere}#events{max-height:480px;overflow:auto;clear:both}
+@media(max-width:860px){#steps{grid-template-columns:repeat(4,1fr)}.split{display:block}section{padding:16px;margin-bottom:12px}header small{margin-left:0}main{margin-top:14px}}
