@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReqMind · 商品内容工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#172e2a;font:15px/1.65 "Microsoft YaHei",sans-serif}
+main,header{width:min(1180px,94%);margin:auto}header,.bar,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:20px 0;border-bottom:1px solid #ced9d3}strong{font-size:21px;letter-spacing:-.6px}
+small,p{color:#536963}#mode{margin-left:auto;background:#f9edcc;color:#79541b;padding:4px 12px;border-radius:6px}
+h1{font-size:clamp(26px,4vw,36px);margin:30px 0 0}h2{font-size:19px;margin:0}p{margin:6px 0 17px}
+nav{margin:24px 0 14px}button,input,textarea,select{font:inherit;color:inherit;border:1px solid #ccd7d2;border-radius:7px;background:white;padding:7px 12px;max-width:100%}
+button{cursor:pointer;font-weight:600}button:hover{border-color:#13816a}button:disabled{opacity:.45;cursor:default}
+.primary,nav .on{color:white;background:#116454;border-color:#116454}
+section{background:white;border:1px solid #dce3de;border-radius:14px;padding:clamp(14px,3vw,28px);margin-bottom:38px}
+.bar{margin:14px 0}.action{background:#f0f6f3;padding:12px;border-radius:9px}
+.scroll{overflow:auto;max-height:56vh}table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}
+td,th{padding:11px;border-bottom:1px solid #e3eae6;min-width:58px;overflow-wrap:anywhere}th{position:sticky;top:0;background:#e8f0ed}
+td:nth-child(2){min-width:145px}textarea{width:100%;min-width:310px;resize:vertical;display:block}td:last-child{min-width:130px}
+.good,a{color:#08684d}.warn{color:#a54c19}label{font-size:14px}#notice{position:sticky;top:0;z-index:2;background:#f4f5f1;font-weight:600}
+#notice:not(:empty){padding:10px 0}a{margin-right:12px}output{white-space:pre-line}input[type=text]{width:165px}
+</style>
+<header><strong>ReqMind</strong> / 服装电商 <span id="mode">连接中</span></header>
+<main><h1>商品内容工作台</h1>
+<div class="bar"><label>任务编号 <input type="text" id="task" value="T01"></label><small id="hint"></small></div>
+<nav><button class="on" data-tab="copy">01　面料文案</button><button data-tab="photo">02　图片选用</button><button data-tab="test">03　联调验证</button></nav>
+<div role="status" id="notice"></div>
+<section id="copy">
+<h2>从面料特点生成文案</h2><p>读取 Sheet1，首行须有“面料特点”。每条 50–65 字，含标点，空白不通过。</p>
+<div class="bar"><button id="sample">载入课程样表</button>或<input type="file" id="sheet" accept=".xlsx"><button id="load">读取文件</button></div>
+<div class="bar action"><button class="primary" id="generate">批量生成</button><button id="validate">校验文案</button><label><input type="checkbox" id="auth">已核实内容并授权填报</label><button id="send">自动填报</button><button id="retry">仅重试失败行</button><button id="save">导出结果</button></div>
+<p id="summary">请载入样表或选择本地 Excel。</p>
+<div class="scroll"><table><thead><tr><th>行号</th><th>面料特点</th><th width="50%">详情页文案</th><th>字数</th><th>状态 / 回执</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<section id="photo" hidden><h2>识别与选图</h2><p>每次选择一个款式目录，含各级子目录。支持 JPG、PNG、WebP。预览后只生成副本，保留原图。</p>
+<div class="bar"><button id="demo">载入模拟标签卡</button><input type="file" id="folder" webkitdirectory multiple></div>
+<div class="bar"><input type="text" id="source" placeholder="图片来源"><label><input type="checkbox" id="permit">已获图片处理授权</label><select id="meaning"><option value="">“下面”待澄清</option><option>下半身</option><option>侧面</option></select></div>
+<div class="bar action"><button class="primary" id="preview">识别与选图 · 预览映射</button><label><input type="checkbox" id="confirm">已核对映射及冲突</label><button id="rename">执行重命名</button></div>
+<output id="warnings"></output><div id="downloads"></div>
+<div class="scroll"><table><thead><tr><th>类别</th><th>原相对路径</th><th>副本名</th></tr></thead><tbody id="mapping"></tbody></table></div></section>
+<section id="test" hidden><h2>颜色图能否复用主图？</h2><p>根据已批准的追踪记录验证两次。先保留甲乙，再移走乙。甲已用作主图。</p>
+<div class="bar"><input type="text" id="version" value="v1" aria-label="版本"><input type="text" id="case" value="TC01" aria-label="测试编号"><label><input type="checkbox" id="report">确认登记两次结果</label><button id="run" class="primary">执行用例并登记</button></div><output id="result"></output></section>
+</main><script src="/app.js"></script></html>

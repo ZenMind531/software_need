@@ -1,0 +1,304 @@
+[
+  {
+    "time": "2026-12-28T01:31:07.540270+00:00",
+    "tool": "excel",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "count": 30
+  },
+  {
+    "time": "2026-12-28T01:31:07.761611+00:00",
+    "tool": "copy",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "count": 30
+  },
+  {
+    "time": "2026-12-28T01:31:07.991701+00:00",
+    "tool": "validate",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "count": 30
+  },
+  {
+    "time": "2026-12-28T01:31:08.148734+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 3,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.176551+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 4,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.201946+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 5,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.225569+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 6,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.248305+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 7,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.271444+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 8,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.294622+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 9,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.317134+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 10,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.339653+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 11,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.363530+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 12,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.387002+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 13,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.409538+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 14,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.432364+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 15,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.457718+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 16,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.480909+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 17,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.504482+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 18,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.528502+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 19,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.552042+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 20,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.574836+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 21,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.597924+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 22,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.620917+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 23,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.643407+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 24,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.666288+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 25,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.690170+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 26,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.713893+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 27,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.738546+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 28,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.764077+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 29,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.788363+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 30,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:08.812049+00:00",
+    "tool": "submit",
+    "mode": "mock",
+    "batch": "B9fd25fb121fd42a4a469c193de00d041",
+    "row": 31,
+    "status": "submitted"
+  },
+  {
+    "time": "2026-12-28T01:31:09.486719+00:00",
+    "tool": "preview",
+    "mode": "mock",
+    "preview": "Pa3682c38492b4fb88562f05939164be6",
+    "count": 18
+  },
+  {
+    "time": "2026-12-28T01:31:09.869004+00:00",
+    "tool": "rename",
+    "mode": "mock",
+    "preview": "Pa3682c38492b4fb88562f05939164be6",
+    "created": 18,
+    "skipped": 0
+  },
+  {
+    "time": "2026-12-28T01:31:10.405941+00:00",
+    "tool": "rename",
+    "mode": "mock",
+    "preview": "Pa3682c38492b4fb88562f05939164be6",
+    "created": 0,
+    "skipped": 18
+  },
+  {
+    "time": "2026-12-28T01:31:10.486464+00:00",
+    "tool": "regression",
+    "mode": "mock",
+    "task_id": "T01",
+    "result": {
+      "revision": 8,
+      "version": "v1",
+      "test_id": "TC01",
+      "actual": "甲已作主图，甲乙均在：F02",
+      "verdict": "passed"
+    }
+  },
+  {
+    "time": "2026-12-28T01:31:10.497615+00:00",
+    "tool": "regression",
+    "mode": "mock",
+    "task_id": "T01",
+    "result": {
+      "revision": 9,
+      "version": "v1",
+      "test_id": "TC01",
+      "actual": "移走乙：缺图",
+      "verdict": "passed"
+    }
+  }
+]
