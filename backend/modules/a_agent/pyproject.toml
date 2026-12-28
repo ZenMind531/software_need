@@ -1,0 +1,27 @@
+[project]
+name = "reqmind-a-agent"
+version = "0.1.0"
+description = "ReqMind A 模块：知识库与智能体"
+requires-python = ">=3.11,<3.12"
+dependencies = ["pydantic>=2.11,<3"]
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "pyyaml>=6,<7", "jsonschema>=4.23,<5", "ruff>=0.11,<1"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["../../../tests/a_agent"]
+pythonpath = ["../../.."]
+addopts = "--import-mode=importlib"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["backend"]
